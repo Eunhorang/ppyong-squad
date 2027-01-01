@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>뿅뿅 수호대</title>
+<meta name="description" content="귀여운 동물 수호대가 장난감 무기로 젤리 몬스터를 막아 내는 게임">
+<meta name="theme-color" content="#8EE3FF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="뿅뿅 수호대">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="cv" aria-label="게임 화면"></canvas>
+
+<!-- 게임 중 화면 위 정보 -->
+<div id="hud" hidden>
+  <div class="xp"><div class="xp-fill" id="xpFill"></div><span class="xp-lv" id="lvText">레벨 1</span></div>
+  <div class="hud-row">
+    <div class="hud-stats">
+      <span class="chip"><i class="ic" data-icon="kill"></i><b id="killText">0</b></span>
+      <span class="chip"><i class="ic" data-icon="coin"></i><b id="goldText">0</b></span>
+    </div>
+    <div class="timer" id="timeText">5:00</div>
+    <button class="round" id="pauseBtn" aria-label="잠깐 멈춤"><i class="ico-pause"></i></button>
+  </div>
+  <div class="slots"><div id="slotsW"></div><div id="slotsP"></div></div>
+  <div class="bossbar" id="bossBar" hidden><span id="bossName"></span><div class="bossbar-track"><div id="bossFill"></div></div></div>
+  <div class="banner" id="banner" hidden><strong></strong><span></span></div>
+</div>
+<div id="joy" hidden><div id="joyKnob"></div></div>
+
+<!-- 로비 -->
+<main id="lobby" class="screen">
+  <div class="sky" aria-hidden="true"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="hill h1"></i><i class="hill h2"></i></div>
+  <header class="topbar">
+    <button class="round" id="setBtn" aria-label="설정"><i class="ic" data-icon="gear"></i></button>
+    <div class="gold-pill"><i class="ic" data-icon="coin" role="img" aria-label="골드"></i><b id="lobbyGold">0</b></div>
+  </header>
+  <div class="lobby-main">
+    <section class="hero-side">
+      <h1 class="logo"><span>뿅뿅</span> 수호대</h1>
+      <button class="hero-stage" id="heroStage" aria-label="수호대원 바꾸기">
+        <canvas id="heroCv" width="360" height="360"></canvas>
+        <span class="hero-tag"><b id="heroName"></b><small id="heroKind"></small></span>
+      </button>
+    </section>
+    <section class="map-side">
+      <div class="map-card" id="mapCard">
+        <button class="arrow" id="mapPrev" aria-label="앞 맵">◀</button>
+        <div class="map-body">
+          <div class="map-thumb" id="mapThumb"><canvas id="mapCv" width="320" height="180"></canvas><span class="map-badge" id="mapBadge"></span></div>
+          <h2 id="mapName"></h2>
+          <p id="mapTag"></p>
+          <p class="map-info" id="mapInfo"></p>
+          <label class="endless" id="endlessWrap" hidden><input type="checkbox" id="endlessChk"><span class="switch"></span>끝없는 도전</label>
+        </div>
+        <button class="arrow" id="mapNext" aria-label="다음 맵">▶</button>
+      </div>
+      <button class="btn big go" id="goBtn">출동!</button>
+    </section>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn" data-panel="heroes"><i class="ic" data-icon="star"></i><span>수호대</span></button>
+    <button class="nav-btn" data-panel="train"><i class="ic" data-icon="glove"></i><span>훈련</span></button>
+    <button class="nav-btn" data-panel="book"><i class="ic" data-icon="lens"></i><span>무기 도감</span></button>
+    <button class="nav-btn" data-panel="ach"><i class="ic" data-icon="chest"></i><span>도전 과제</span><em class="dot" id="achDot" hidden></em></button>
+  </nav>
+</main>
+
+<!-- 로비에서 여는 창 -->
+<div id="panel" class="overlay" hidden>
+  <div class="sheet">
+    <header class="sheet-head"><h2 id="panelTitle"></h2><div class="gold-pill small"><i class="ic" data-icon="coin" role="img" aria-label="골드"></i><b id="panelGold">0</b></div><button class="round" id="panelClose" aria-label="닫기"><i class="ico-x"></i></button></header>
+    <div class="sheet-body" id="panelBody"></div>
+  </div>
+</div>
+
+<!-- 게임 중에 뜨는 창 -->
+<div id="levelup" class="overlay dim" hidden>
+  <div class="pop">
+    <h2 class="pop-title"><span id="luTitle">레벨 업!</span></h2>
+    <p class="pop-sub">하나를 골라요</p>
+    <div class="choices" id="choices"></div>
+    <button class="btn ghost" id="rerollBtn">다시 뽑기 <b id="rerollN"></b></button>
+  </div>
+</div>
+<div id="chest" class="overlay dim" hidden>
+  <div class="pop">
+    <h2 class="pop-title"><span>보물 상자!</span></h2>
+    <div class="chest-art"><i class="ic" data-icon="chest"></i></div>
+    <div class="chest-items" id="chestItems"></div>
+    <button class="btn big" id="chestOk">좋아요!</button>
+  </div>
+</div>
+<div id="pause" class="overlay dim" hidden>
+  <div class="pop">
+    <h2 class="pop-title"><span>잠깐 멈춤</span></h2>
+    <div class="build" id="pauseBuild"></div>
+    <div class="toggles">
+      <label><input type="checkbox" data-opt="sfx"><span class="switch"></span>효과음</label>
+      <label><input type="checkbox" data-opt="bgm"><span class="switch"></span>배경 음악</label>
+    </div>
+    <div class="pop-btns">
+      <button class="btn ghost" id="quitBtn">그만하기</button>
+      <button class="btn big" id="resumeBtn">계속하기</button>
+    </div>
+  </div>
+</div>
+<div id="result" class="overlay dim" hidden>
+  <div class="pop wide">
+    <h2 class="pop-title"><span id="resTitle"></span></h2>
+    <p class="pop-sub" id="resSub"></p>
+    <div class="res-grid">
+      <canvas id="resCv" width="240" height="240"></canvas>
+      <dl class="res-stats" id="resStats"></dl>
+    </div>
+    <div class="res-gold" id="resGold"></div>
+    <div class="build" id="resBuild"></div>
+    <p class="res-note" id="resNote" hidden></p>
+    <div class="pop-btns">
+      <button class="btn ghost" id="toLobbyBtn">로비로</button>
+      <button class="btn big" id="againBtn">한 판 더!</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/save.js"></script>
+<script src="js/game.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
